@@ -126,41 +126,44 @@ input[type="text"], input[type="date"], select {
 #stat-sets { color: var(--accent); }
 #stat-time { font-size: 18px; }
 
-/* ---------- 休憩タイマー ---------- */
-.timer { position: sticky; top: calc(6px + env(safe-area-inset-top)); z-index: 4; padding: 10px 14px 12px; }
-.timer-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-.timer-status { margin-left: auto; font-size: 13px; color: var(--muted); }
-.timer-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.timer-clock {
-  font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
-  padding-left: 10px; white-space: nowrap; border-left: 4px solid var(--accent); margin-right: auto; min-width: 0;
-}
+/* ---------- 休憩タイマー（専用タブ） ---------- */
+.timer { text-align: center; padding: 16px 16px 20px; }
+.timer-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; text-align: left; }
+.ring-wrap { position: relative; width: min(72vw, 260px); aspect-ratio: 1; margin: 4px auto 16px; }
+.ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--surface-2); stroke-width: 8; }
+/* 残り時間の割合だけ線を描く（円周 2π×52 ≒ 326.7） */
+.ring-bar { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 326.73; stroke-dashoffset: 0; transition: stroke-dashoffset .25s linear; }
+.timer:not(.running):not(.paused) .ring-bar { stroke: var(--muted); opacity: .35; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.timer-clock { font-size: clamp(48px, 16vw, 64px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.timer-status { min-height: 22px; margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--muted); }
 .timer.running .timer-clock, .timer.finished .timer-clock, .timer.finished .timer-status { color: var(--accent); }
 .timer.finished { border-color: var(--accent); }
-.presets { display: flex; gap: 4px; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
 .preset {
-  min-width: 40px; height: 40px; padding: 0 4px;
-  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
-  font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums;
+  height: 48px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
+  font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums;
 }
 .preset[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.timer-ctrl { display: flex; justify-content: center; align-items: center; gap: 28px; }
 .timer-btn {
-  width: 42px; height: 42px; flex: 0 0 auto; border-radius: 50%;
-  border: none; background: var(--surface-2); color: var(--text); padding: 11px;
+  width: 56px; height: 56px; flex: 0 0 auto; border-radius: 50%;
+  border: none; background: var(--surface-2); color: var(--text); padding: 15px;
 }
-.timer-btn.play { width: 46px; height: 46px; background: var(--accent); color: var(--accent-text); padding: 12px; }
+.timer-btn.play { width: 76px; height: 76px; background: var(--accent); color: var(--accent-text); padding: 22px; }
 .timer-btn svg { stroke-width: 3.5; }
 @media (prefers-reduced-motion: no-preference) {
   .timer.finished { animation: pulse 1s ease-in-out 3; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--accent); } }
 }
-@media (max-width: 369px) {
-  .timer-row { flex-wrap: wrap; }
-  .presets { order: 5; width: 100%; }
-  .preset { flex: 1; }
-}
-.auto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-height: 40px; margin-bottom: 12px; }
-.auto input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ring-bar { transition: none; } }
+.auto { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 52px; }
+.auto input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); flex: 0 0 auto; }
+
+/* 下のタブ：タイマー作動中は残り時間を表示 */
+#tab-timer.running, #tab-timer.finished { color: var(--accent); }
+#tab-timer-label { font-variant-numeric: tabular-nums; }
 
 /* ---------- 今日の記録 ---------- */
 .today-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -274,7 +277,7 @@ details summary::-webkit-details-marker { display: none; }
 /* ---------- 下部タブ ---------- */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--tabbar);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);

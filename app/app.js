@@ -399,8 +399,20 @@ function renderTimer() {
   const running = timer.status === 'running' && !finished;
   const box = $('#timer');
   box.classList.toggle('running', running);
+  box.classList.toggle('paused', timer.status === 'paused');
   box.classList.toggle('finished', finished);
-  $('#timer-clock').textContent = formatClock(timer.status === 'idle' ? timer.durationSec * 1000 : remainingMs(timer, now));
+  const left = timer.status === 'idle' ? timer.durationSec * 1000 : remainingMs(timer, now);
+  $('#timer-clock').textContent = formatClock(left);
+  // 円：残り時間の割合だけ線を残す
+  const RING = 326.73;
+  $('#ring-bar').style.strokeDashoffset = String(RING * (1 - Math.min(1, left / (timer.durationSec * 1000))));
+  // 下のタブ：動いている間は残り時間、終わってから1分間は「終了！」
+  const tab = $('#tab-timer');
+  const justFinished = finished && now - timer.endAt < 60000;
+  tab.classList.toggle('running', running || timer.status === 'paused');
+  tab.classList.toggle('finished', justFinished);
+  $('#tab-timer-label').textContent = running ? formatClock(left) : timer.status === 'paused' ? `❚❚ ${formatClock(left)}` : justFinished ? '終了！' : 'タイマー';
+  tab.setAttribute('aria-label', running ? `タイマー 残り${formatClock(left)}` : 'タイマー');
   $('#timer-status').textContent = finished ? '休憩終了！' : timer.status === 'paused' ? '一時停止中' : running ? '休憩中' : '';
   const toggle = $('#timer-toggle');
   toggle.innerHTML = running ? UI_ICONS.pause : UI_ICONS.play;
@@ -408,7 +420,12 @@ function renderTimer() {
   document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.sec) === timer.durationSec)));
   $('#timer-auto').checked = timerAuto;
 
-  if (finished && !finishNotified) { finishNotified = true; beep(); }
+  if (finished && !finishNotified) {
+    finishNotified = true;
+    beep();
+    // タイマー以外の画面にいても気づけるように通知を出す
+    if ($('#view-timer').hidden) toast('休憩終了！');
+  }
 
   if (running && !timerTick) timerTick = setInterval(renderTimer, 250);
   if (!running && timerTick) { clearInterval(timerTick); timerTick = null; }
