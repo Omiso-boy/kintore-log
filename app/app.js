@@ -166,6 +166,8 @@ function renderSummary() {
 // ---------- 記録タブ：種目を選ぶ ----------
 let currentPart = PARTS.some((p) => p.key === loadJson(KEY_PART)) ? loadJson(KEY_PART) : PARTS[0].key;
 let currentExercise = null; // 種目画面を開いているときの種目名
+// 記録タブの画面：day=今日の記録、pick=種目を選ぶ、exercise=種目ごとの記録
+let screen = 'day';
 let rows = [];              // 種目画面の未記録の行 [{weight, reps, note, showNote}]
 
 function renderPartTabs() {
@@ -198,16 +200,23 @@ function renderExerciseList() {
   }));
 }
 
+/** 今日の記録：種目ごとにセット内容を並べる。記録がない日は大きな「記録する」ボタン */
 function renderToday() {
   const day = groupByDate(sets.filter((s) => s.date === fDate.value))[0];
-  $('#today-box').hidden = !day;
-  if (!day) return;
-  $('#today-date').textContent = formatDate(fDate.value).replace(/^今日 /, '');
+  $('#day-menu-title').textContent = fDate.value === toDateKey() ? '今日のトレーニング' : `${formatDate(fDate.value)}のトレーニング`;
+  $('#day-empty').hidden = !!day;
+  $('#today-list').hidden = !day;
+  // 記録がない日は中央の大きなボタンだけにする（同じボタンが2つ並ばないように）
+  $('.add-bar').hidden = !day;
+  if (!day) { $('#today-list').replaceChildren(); return; }
   $('#today-list').replaceChildren(...day.exercises.map((ex) => el('li', {},
-    el('button', { type: 'button', class: 'today-item', onclick: () => openExercise(ex.name) },
+    el('button', { type: 'button', class: 'day-item', onclick: () => openExercise(ex.name),
+      'aria-label': `${ex.name}、${ex.sets.length}セット。タップで続きを記録` },
       icon(exerciseIcon(ex.name), 'ex-ic'),
-      el('span', { class: 'ex-name' }, ex.name),
-      el('span', { class: 'today-count' }, `${ex.sets.length}セット`),
+      el('span', { class: 'day-text' },
+        el('span', { class: 'day-name' }, ex.name, el('span', { class: 'day-part' }, partLabel(partOf(ex.name, custom)))),
+        el('span', { class: 'day-sets' }, ex.sets.map((s) => `${s.weight === 0 ? '自重' : formatWeight(s.weight)}×${s.reps}`).join(' / '))),
+      el('span', { class: 'day-count' }, `${ex.sets.length}セット`),
       icon(UI_ICONS.chevronRight, 'chev')))));
 }
 
@@ -232,8 +241,6 @@ $('#add-form').addEventListener('submit', (e) => {
 });
 
 function renderPick() {
-  renderSummary();
-  renderToday();
   renderPartTabs();
   // 選んでいる部位のタブが見えるようにスクロール
   $('#part-tabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -252,24 +259,27 @@ function resetRows() {
   rows = planRows(previousSession(sets, currentExercise, fDate.value)?.sets, doneSets()).map((r) => ({ ...r, weight: r.weight === '0' ? '' : r.weight, showNote: false }));
 }
 
-function openExercise(name) {
-  currentExercise = name;
-  resetRows();
-  $('#pick-screen').hidden = true;
-  $('#exercise-screen').hidden = false;
+function showScreen(name) {
+  screen = name;
+  if (name !== 'exercise') { currentExercise = null; rows = []; }
+  $('#day-screen').hidden = name !== 'day';
+  $('#pick-screen').hidden = name !== 'pick';
+  $('#exercise-screen').hidden = name !== 'exercise';
   render();
   window.scrollTo(0, 0);
 }
 
-function closeExercise() {
-  currentExercise = null;
-  rows = [];
-  $('#exercise-screen').hidden = true;
-  $('#pick-screen').hidden = false;
-  render();
-  window.scrollTo(0, 0);
+function openExercise(name) {
+  currentExercise = name;
+  resetRows();
+  showScreen('exercise');
 }
+
+const closeExercise = () => showScreen('day');
 $('#back-btn').addEventListener('click', closeExercise);
+$('#open-pick').addEventListener('click', () => showScreen('pick'));
+$('#day-empty').addEventListener('click', () => showScreen('pick'));
+$('#pick-back').addEventListener('click', () => showScreen('day'));
 
 function renderPrevious() {
   const box = $('#previous');
@@ -521,12 +531,8 @@ function renderDayDetail() {
 /** 記録タブを指定日で開く */
 function goRecord(date) {
   fDate.value = date;
-  currentExercise = null;
-  rows = [];
-  $('#exercise-screen').hidden = true;
-  $('#pick-screen').hidden = false;
   document.querySelector('.tab[data-view="view-record"]').click();
-  render();
+  showScreen('day');
 }
 
 // --- 週間負荷 ---
@@ -683,9 +689,11 @@ document.querySelectorAll('.tab').forEach((btn) => {
 function render() {
   renderDate();
   renderSummary();
-  $('#summary').hidden = !!currentExercise; // 種目画面ではセット入力を優先して表示
+  $('#summary').hidden = screen !== 'day'; // まとめは「今日の記録」画面だけに出す
   renderReminder();
-  if (currentExercise) renderExercise(); else renderPick();
+  if (screen === 'exercise') renderExercise();
+  else if (screen === 'pick') renderPick();
+  else renderToday();
   renderHistory();
   renderBackup();
 }

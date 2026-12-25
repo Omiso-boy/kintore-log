@@ -56,18 +56,33 @@
         </div>
       </section>
 
-      <!-- 種目を選ぶ -->
-      <div id="pick-screen">
-        <section id="today-box" class="card today" hidden>
-          <div class="card-title"><span data-icon="clipboard"></span>今日の記録<span id="today-date" class="card-title-sub"></span></div>
-          <ul id="today-list" class="today-list"></ul>
+      <!-- 今日の記録（記録タブの最初の画面） -->
+      <div id="day-screen">
+        <section class="card day-menu">
+          <div class="card-title"><span data-icon="clipboard"></span><span id="day-menu-title">今日のトレーニング</span></div>
+          <ul id="today-list" class="day-list"></ul>
+          <button type="button" id="day-empty" class="day-empty" hidden>
+            <span class="day-empty-plus" aria-hidden="true">＋</span>
+            <span>タップしてトレーニングを記録</span>
+          </button>
         </section>
+        <div class="add-bar">
+          <button type="button" id="open-pick" class="btn primary add-big">＋ 種目を追加</button>
+        </div>
+      </div>
+
+      <!-- 種目を選ぶ -->
+      <div id="pick-screen" hidden>
+        <div class="ex-head">
+          <button type="button" id="pick-back" class="back"><span data-icon="chevronLeft"></span>今日の記録</button>
+          <h2 class="screen-title">種目を選ぶ</h2>
+        </div>
 
         <div id="part-tabs" class="part-tabs" role="tablist" aria-label="部位"></div>
         <ul id="exercise-list" class="ex-list"></ul>
 
         <details id="add-exercise" class="card add-ex">
-          <summary>＋ 種目を追加</summary>
+          <summary>＋ 一覧にない種目を追加</summary>
           <form id="add-form" class="add-form" autocomplete="off">
             <input type="text" id="add-name" placeholder="種目名（例：ペックフライ）" maxlength="100">
             <select id="add-part" aria-label="部位"></select>
@@ -79,7 +94,7 @@
       <!-- 種目ごとの記録 -->
       <div id="exercise-screen" hidden>
         <div class="ex-head">
-          <button type="button" id="back-btn" class="back"><span data-icon="chevronLeft"></span>種目一覧</button>
+          <button type="button" id="back-btn" class="back"><span data-icon="chevronLeft"></span>今日の記録</button>
           <div class="ex-title-row"><span id="ex-icon" class="ex-icon"></span><div><h2 id="ex-title"></h2><span id="ex-part" class="ex-part"></span></div></div>
         </div>
 
