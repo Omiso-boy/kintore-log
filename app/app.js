@@ -15,7 +15,7 @@ const KEY_BACKUP = 'kintore.v1.lastBackupAt';
 const KEY_TIMER = 'kintore.v1.timer';
 const KEY_TIMER_AUTO = 'kintore.v1.timerAuto';
 const KEY_PART = 'kintore.v1.lastPart';
-const BACKUP_REMIND_DAYS = 7;
+const BACKUP_REMIND_DAYS = 182; // 約半年。お知らせが頻繁だと煩わしいため
 
 // ---------- 保存 ----------
 function loadJson(key) {
